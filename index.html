@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2E56D8">
-<meta name="app-version" content="2026-12-05.2">
+<meta name="app-version" content="2026-12-05.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Тренировки">
@@ -599,10 +599,14 @@ const TYPE_SHORT = {A:"А", B:"Б", AB:"А+Б", sun:"Вс", old:"—", A2:"Ве�
 const PAUSE = {from:"2026-11-09", to:"2026-12-06", ids:["pull","pushf","pike","tri","plk"], why:"Плечи на паузе: подтягивания, отжимания, пайк, трицепс и планка временно убраны"};
 const isPaused = (e, d) => PAUSE.ids.includes(e.id) && d >= PAUSE.from && (!PAUSE.to || d <= PAUSE.to);
 const exById = id => [...SA, ...SB].find(e => e.id === id);
-const RBARM = {id:"rbarm", sides:true, sets:2, goal:60, u:"с", start:"60 с", lv:["Резина двойная, одной рукой — гребок"], hint:"Оба конца в одной руке, попеременно. Полный гребок по линии плеча, высокий локоть, финиш до бедра; темп как в заплыве. Закончить подход, если падает локоть"};
+const RBCATCH = {id:"rbcatch", sides:true, sets:1, goal:60, u:"с", start:"60 с", lv:["Резина: начало гребка"], hint:"Двойная резина, наклон вперёд. От вытянутой руки до уровня плеча: локоть высоко, кисть и предплечье «цепляют» резину, рука идёт прямо под собой, не в сторону. Отдых 30 с; закончить, если падает локоть"};
+const RBFIN = {id:"rbfin", sides:true, sets:1, goal:60, u:"с", start:"60 с", lv:["Резина: завершение гребка"], hint:"Двойная резина, наклон вперёд. От груди до бедра: локоть близко к корпусу, мощный толчок назад, палец касается бедра. Отдых 30 с"};
+const RBARM = {id:"rbarm", sides:true, sets:1, goal:60, u:"с", start:"60 с", lv:["Резина: весь гребок"], hint:"Оба конца в одной руке. Полный гребок по линии плеча, высокий локоть, финиш до бедра; темп как в заплыве. Отдых 30 с; закончить, если падает локоть"};
+const RBPLANK = {id:"rbplank", sides:true, sets:1, goal:30, u:"с", start:"30 с", lv:["Гребок резиной в планке"], hint:"Планка с опорой на одну руку, другой — гребок резиной. Корпус ровный, таз не крутить. Отдых 30 с"};
+const rbWk = (e, d) => d < "2026-12-14" ? Object.assign({}, e, {goal:40, start:"40 с", hint:"Неделя 1 блока 2 — 40 с. " + e.hint}) : e;
 const RBLEG2 = {id:"rbleg2", sides:true, sets:2, goal:50, start:"50", lv:["Махи ногой с резиной стоя"], hint:"Резина на обеих лодыжках, стоя одной ногой на ступеньке, руками в стену, наклон 30–45°; махи от бедра, вперёд резко с «хлёстом» колена"};
 const JUMP = {id:"jump", sets:3, goal:6, start:"6", lv:["Выпрыгивания из приседа"], hint:"Мощно вверх из полуприседа, мягкое приземление. Если негде прыгать — болгарские выпады с быстрым подъёмом, 6 на каждую ногу"};
-const SA2 = d => [Object.assign({}, exById("pull"), d < "2026-12-14" ? {sets:3, goalSets:3, hint:"Неделя 1 блока 2 — 3 подхода по 5, не до отказа. " + exById("pull").hint} : {}), Object.assign({}, exById("pushf"), d < "2026-12-14" ? {hint:"Неделя 1 блока 2 — по 10, не до отказа. " + exById("pushf").hint} : {}), RBARM];
+const SA2 = d => [Object.assign({}, exById("pull"), d < "2026-12-14" ? {sets:3, goalSets:3, hint:"Неделя 1 блока 2 — 3 подхода по 5, не до отказа. " + exById("pull").hint} : {}), Object.assign({}, exById("pushf"), d < "2026-12-14" ? {hint:"Неделя 1 блока 2 — по 10, не до отказа. " + exById("pushf").hint} : {}), rbWk(RBCATCH, d), rbWk(RBFIN, d), rbWk(RBARM, d), RBPLANK];
 const SB2 = [RBLEG2, JUMP];
 const planFor = d => (ntype(d) === "A2" ? SA2(d) : ntype(d) === "B2" ? SB2 : ({A:SA, B:SB, AB:[...SA, ...SB]}[ntype(d)] || [])).filter(e => !isPaused(e, d));
 const pauseNote = d => (["A","AB"].includes(ntype(d)) && d >= PAUSE.from && (!PAUSE.to || d <= PAUSE.to)) ? `<p class="note">⏸ ${PAUSE.why}</p>` : "";
