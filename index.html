@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2E56D8">
-<meta name="app-version" content="2026-12-26.2">
+<meta name="app-version" content="2026-12-26.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Тренировки">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
 <style>
-/* Layout: one phone column — day header, exercise cards in the order of the routine, history at the bottom */
+/* Layout: one phone column — day header, exercise cards in the order of the routine, sync at the bottom */
 :root{
   --bg:#EEF1F4; --surface:#FFFFFF; --ink:#16202A; --muted:#5E6B78; --line:#D8DEE5;
   --accent:#2E56D8; --accent-soft:#E2E9FB; --ok:#1E8A5A; --ok-soft:#DDF2E7;
@@ -74,18 +74,14 @@ header{display:flex;flex-direction:column;gap:10px}
 .target b{display:block;font-family:var(--display);font-size:15px;color:var(--ink)}
 .target.hit b{color:var(--ok)}
 
-.rest{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);align-self:center;border:none;border-radius:999px;background:var(--accent);color:#fff;padding:12px 22px;font-weight:700;box-shadow:0 6px 20px rgba(20,40,90,.25)}
-.rest.running{background:var(--ink);color:var(--bg)}
 
 section.hist{display:flex;flex-direction:column;gap:8px}
 section.hist h3{margin:6px 0 0;font-family:var(--display);font-size:15px}
-.hist-table{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-weight:700;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
 tr:last-child td{border-bottom:none}
-.empty{padding:14px;color:var(--muted);font-size:13px}
 .sync{font-size:13px;color:var(--muted);margin:0}
 .sbcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .sb{display:flex;flex-direction:column;gap:8px}
@@ -144,11 +140,6 @@ tr:last-child td{border-bottom:none}
 .rbx:first-of-type{border-top:none}
 .rbx-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .rbx small{display:block;color:var(--muted);font-size:12px;margin:2px 0 6px}
-.udar-week i.fz{background:#DCEBFF;color:#2E56D8;border-color:#DCEBFF}
-.frz{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;background:rgba(255,255,255,.18);border-radius:12px;padding:10px}
-.udar.cold .frz{background:var(--bg);border:1px solid var(--line)}
-.frz-row{display:flex;flex-wrap:wrap;gap:6px}
-.frz-row button{border:none;border-radius:999px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:700;background:#fff;color:#2E56D8;cursor:pointer}
 .udar.cold .udar-week i{background:var(--bg);border:2px solid var(--line)}
 .udar.cold .udar-week i.on{background:var(--ok);color:#fff;border-color:var(--ok)}
 .udar.cold .udar-week i.today{border-color:var(--accent)}
@@ -230,12 +221,6 @@ details.zones table{margin-top:8px;font-size:12px}
 
 
 
-  <button class="rest" id="rest">Отдых 90 сек</button>
-
-  <section class="hist">
-    <h3>История</h3>
-    <div class="hist-table" id="hist"></div>
-  </section>
   <section class="hist">
     <h3>Синхронизация и копии</h3>
     <div class="sbcard">
@@ -303,7 +288,6 @@ function exDone(e, day){
   return ks.every(k => { const v = val(k, day), t = target(k, day); return v > 0 && (t == null || v >= t); });
 }
 const dayHasData = o => KEYS.some(k => o[k] > 0) || o.weight > 0 || o.rhr > 0 || RB.some(r => o[r.id]) || ["rb1","rb2","rb3","rb4","rb5"].some(k => o[k]) || (o.swim && (o.swim.done || o.swim.rpe || o.swim.hr || o.swim.note)) || !!o._freeze || !!o._double || !!o.kegel || o.wip_L > 0 || o.wip_R > 0 || o.mbr > 0 || Object.keys(o).some(k => (k.startsWith("c_") && Array.isArray(o[k]) && o[k].some(v => v > 0)) || k.endsWith("_up"));
-const hasAny = day => state.days[day] && KEYS.some(k => state.days[day][k] > 0);
 
 // Ударный режим: день засчитан, если записаны все упражнения, которые были в программе в этот день (обе стороны там, где они есть)
 // Чередование дней А/Б с 27.10.2026: чётный день от старта — А, нечётный — Б
@@ -315,10 +299,8 @@ const exShow = day => EX.filter(e => !e.days || !dayType(day) || isDouble(day) |
 const keysOn = day => exShow(day).filter(e => !e.since || e.since <= day).flatMap(e => e.sides ? [e.id+"_L", e.id+"_R"] : [e.id]);
 const zDone = day => !!state.days[day] && (day >= "2026-11-08" ? newDone(day) : keysOn(day).every(k => state.days[day][k] > 0));
 // С 08.11.2026 — калистеника: «Каждый день» + День А (пн/ср/пт) / Б (вт/чт/сб), в воскресенье только «Каждый день»
-// Заморозка: пропущенный день, «оплаченный» заданием, не рвёт серию (но и не прибавляет к ней)
-// state.days[день]._freeze = {how: "eng"|"double"|"own", text, payDay, at}; двойная зарядка — state.days[payDay]._double = true
-const FRZ_NAME = {eng: "1 час английского", double: "двойная зарядка", own: "своё задание"};
-const isFrozen = day => { const f = state.days[day] && state.days[day]._freeze; return !!f && (f.how !== "double" || zDone(f.payDay) || f.payDay === todayISO()); };
+// Заморозку убрали 26.12.2026; прошлые записи _freeze по-прежнему не рвут уже засчитанную серию
+const isFrozen = day => !!(state.days[day] && state.days[day]._freeze);
 function streak(){
   let d = zDone(todayISO()) ? todayISO() : shift(todayISO(), -1), n = 0, guard = 0;
   while (guard++ < 4000) { if (zDone(d)) n++; else if (!isFrozen(d)) break; d = shift(d, -1); }
@@ -330,31 +312,6 @@ function bestStreak(){
   while (d <= end && guard++ < 4000) { if (zDone(d)) { run++; best = Math.max(best, run); } else if (!isFrozen(d) && d !== end) run = 0; d = shift(d, 1); }
   return best;
 }
-function freezeBox(){
-  const today = todayISO();
-  const pend = Object.keys(state.days).find(d => { const f = state.days[d]._freeze; return f && f.how === "double" && f.payDay === today && !zDone(today); });
-  if (pend) { const [got, all] = dayCount(today);
-    return `<div class="frz">❄️ Заморозка ${fmtShort(pend)}: сегодня двойная зарядка (А + Б) — сделано ${got} из ${all} упражнений</div>`; }
-  const cand = [1, 2].map(k => shift(today, -k)).find(d => d >= AB_START && !zDone(d) && !isFrozen(d) && (zDone(shift(d, -1)) || isFrozen(shift(d, -1))));
-  if (!cand) return "";
-  const used = Object.keys(state.days).some(d => state.days[d]._freeze && state.days[d]._freeze.at > Date.now() - 7 * 86400000);
-  if (used) return `<div class="frz">${fmtShort(cand)} пропущено. Заморозка уже использована на этой неделе.</div>`;
-  return `<div class="frz"><b>❄️ ${fmtShort(cand)} пропущено — можно сохранить серию</b><span>Выберите, чем оплатить пропуск:</span><div class="frz-row">
-    <button data-frz="eng" data-day="${cand}">1 час английского</button><button data-frz="double" data-day="${cand}">Двойная зарядка сегодня</button><button data-frz="own" data-day="${cand}">Своё задание</button></div></div>`;
-}
-function doFreeze(day, how){
-  let text = "";
-  if (how === "own") { text = (prompt("Какое задание выполнили вместо зарядки?") || "").trim(); if (!text) return; }
-  else if (how === "eng") { if (!confirm("Час английского сделан?")) return; }
-  else if (how === "double") { if (!confirm("Сегодня в списке будут упражнения дня А и дня Б. Заморозка засчитается, когда все будут отмечены. Начать?")) return; }
-  const today = todayISO(), now = Date.now();
-  const o = state.days[day] || (state.days[day] = {});
-  o._freeze = {how, text, payDay: today, at: now}; o._t = now;
-  if (how === "double") { const t = state.days[today] || (state.days[today] = {}); t._double = true; t._t = now; cur = today; }
-  save(); render();
-}
-document.addEventListener("click", ev => { const b = ev.target.closest("[data-frz]"); if (b) doFreeze(b.dataset.day, b.dataset.frz); });
-const frzTag = d => { const f = state.days[d] && state.days[d]._freeze; return f ? ` ❄️<small style="display:block;font-size:10px;color:var(--muted)">${f.how === "own" ? esc(f.text) : FRZ_NAME[f.how]}${isFrozen(d) ? "" : " · не выполнено"}</small>` : (state.days[d] && state.days[d]._double ? ' <small style="display:block;font-size:10px;color:var(--muted)">А + Б</small>' : ""); };
 const LEVELS = [[3,"Разгон"],[7,"Неделя без пропусков"],[14,"Две недели"],[21,"Привычка"],[30,"Месяц"],[50,"Полсотни"],[75,"Железный"],[100,"Сотня"],[150,"Машина"],[200,"Легенда"],[365,"Год"]];
 const dayWord = n => { const a = n % 10, b = n % 100; return (a === 1 && b !== 11) ? "день" : (a >= 2 && a <= 4 && (b < 12 || b > 14)) ? "дня" : "дней"; };
 let lastStreak = null;
@@ -369,15 +326,14 @@ function renderUdar(){
   else if (n === best && n > 1) msg = "Это твой лучший результат. Так держать!";
   else msg = "Сегодня зачтено. До встречи завтра утром.";
   const wd = ["вс","пн","вт","ср","чт","пт","сб"];
-  const week = [...Array(7)].map((_, i) => { const d = shift(today, i - 6); const on = zDone(d), fz = !on && isFrozen(d);
-    return `<span><i class="${on ? "on" : fz ? "fz" : ""} ${d === today ? "today" : ""}">${on ? "✓" : fz ? "❄" : ""}</i>${wd[new Date(d+"T12:00:00").getDay()]}</span>`; }).join("");
+  const week = [...Array(7)].map((_, i) => { const d = shift(today, i - 6); const on = zDone(d);
+    return `<span><i class="${on ? "on" : ""} ${d === today ? "today" : ""}">${on ? "✓" : ""}</i>${wd[new Date(d+"T12:00:00").getDay()]}</span>`; }).join("");
   const badges = LEVELS.slice(0, 7).map(l => `<span class="${best >= l[0] ? "" : "lock"}">${best >= l[0] ? "🏅" : "🔒"} ${l[0]} · ${l[1]}</span>`).join("");
   document.getElementById("udar").innerHTML = `<div class="udar ${n > 0 ? "" : "cold"}">
     <div class="udar-top"><div class="udar-fire">🔥</div>
       <div class="udar-t"><small>Ударный режим</small><b>${n} ${dayWord(n)}</b></div>
       <div class="udar-best">рекорд<b>${best}</b></div></div>
     <p class="udar-msg">${msg}</p>
-    ${freezeBox()}
     <div class="udar-week">${week}</div>
     ${next ? `<div class="udar-goal"><span>До уровня «${next[1]}» — ${next[0] - n} ${dayWord(next[0] - n)}</span><div class="gbar"><i style="width:${pct}%"></i></div></div>` : ""}
     <div class="udar-badges">${badges}</div></div>`;
@@ -399,7 +355,7 @@ function setVal(key, v){
   const day = state.days[cur] || (state.days[cur] = {});
   day[key] = v; day._t = Date.now();
   if (!dayHasData(day)) delete state.days[cur];
-  save(); renderStatus(); renderHist();
+  save(); renderStatus();
 }
 
 function sideRow(e, key, label){
@@ -452,12 +408,11 @@ document.getElementById("rubberBox").addEventListener("change", ev => {
   const day = state.days[cur] || (state.days[cur] = {});
   day[id] = ev.target.checked ? 1 : 0; day._t = Date.now();
   if (!dayHasData(day)) delete state.days[cur];
-  save(); renderHist();
+  save();
 });
 
 // ===== Бассейн =====
 const ZONES = [["легко","до 22","медленнее 1:35","—"],["спокойно","22–24","1:25–1:30","—"],["порог","24–26","1:19–1:23","0:39–0:41"],["темп сотни","27+","—","0:31–0:32 (25 — 14.5–15)"]];
-function swimCell(o){ const s = o.swim; if (!s || !(s.done || s.rpe || s.hr)) return "–"; return (s.done ? "✓" : "") + (s.hr ? " ♥" + s.hr : s.rpe ? " " + s.rpe : ""); }
 
 // ===== Вес (с 21.11.2026): state.days[дата].weight — утром натощак, кг =====
 const WEIGHT = {start:{d:"2026-11-21", w:101.2}, final:"86–90 кг", stages:[
@@ -514,7 +469,7 @@ function wireSwimLog(){
     day._t = Date.now();
     document.querySelector("#swim .chk").classList.toggle("on", day.swim.done);
     if (!dayHasData(day)) delete state.days[cur];
-    save(); renderStatus(); renderHist();
+    save(); renderStatus();
   };
   ["swDone","swRpe"].forEach(id => document.getElementById(id).onchange = () => upd(true));
   document.getElementById("swNote").oninput = () => upd(false);
@@ -596,7 +551,6 @@ const B2_START = "2026-12-07";
 const REST_DAYS = ["2027-01-08"];
 const ntype = d => { if (!isNew(d)) return "old"; if (isDouble(d) || DOUBLE_DAYS[d]) return "AB"; if (REST_DAYS.includes(d)) return "rest"; const w = new Date(d+"T12:00:00").getDay(); if (d >= B2_START) return (w === 1 || w === 4) ? "A2" : (w === 2 || w === 5) ? "B2" : "rest"; return w === 0 ? "sun" : (w % 2 ? "A" : "B"); };
 const TYPE_NAME = {A:"День А — Верх", B:"День Б — Низ и корпус", AB:"❄️ Двойная зарядка — А + Б", sun:"Воскресенье — лёгкий день", old:"Прежняя зарядка", A2:"Вечер — верх: подтягивания, отжимания, резина (до 30 мин)", B2:"Вечер — ноги: резина, прыжки (до 30 мин)", rest:"Без силовой — только «Каждый день»"};
-const TYPE_SHORT = {A:"А", B:"Б", AB:"А+Б", sun:"Вс", old:"—", A2:"Верх", B2:"Ноги", rest:"—"};
 // Пауза для плеч (с 09.11): скрыть упражнения, ступени и данные сохраняются. to: null — до отмены
 const PAUSE = {from:"2026-11-09", to:"2026-12-06", ids:["pull","pushf","pike","tri","plk"], why:"Плечи на паузе: подтягивания, отжимания, пайк, трицепс и планка временно убраны"};
 const isPaused = (e, d) => PAUSE.ids.includes(e.id) && d >= PAUSE.from && (!PAUSE.to || d <= PAUSE.to);
@@ -644,7 +598,7 @@ function setDay(mut){
   const day = state.days[cur] || (state.days[cur] = {});
   mut(day); day._t = Date.now();
   if (!dayHasData(day)) delete state.days[cur];
-  save(); renderStatus(); renderHist();
+  save(); renderStatus();
 }
 
 function dailyHTML(){
@@ -711,7 +665,7 @@ function render(){
       </div>
       ${e.sides ? sideRow(e, e.id+"_L", (e.labels||["Левая","Правая"])[0]) + sideRow(e, e.id+"_R", (e.labels||["Левая","Правая"])[1]) : sideRow(e, e.id, "")}
     </article>`).join("") : dailyHTML() + strengthHTML();
-  renderStatus(); renderHist();
+  renderStatus();
 }
 
 function renderStatus(){
@@ -737,15 +691,6 @@ function renderStatus(){
   document.getElementById("sStreak").textContent = streak();
   renderUdar();
   document.getElementById("bar").style.width = (dn/tot*100) + "%";
-}
-
-function renderHist(){
-  const days = Object.keys(state.days).filter(d => /^\d{4}-/.test(d) && dayHasData(state.days[d])).sort().reverse().slice(0, 30);
-  const box = document.getElementById("hist");
-  if (!days.length){ box.innerHTML = `<div class="empty">Здесь появятся ваши результаты по дням. Отметьте первое упражнение выше.</div>`; return; }
-  box.innerHTML = `<table><thead><tr><th>Дата</th><th>Тип</th><th>Зарядка</th><th>Бассейн</th><th>Резина</th></tr></thead><tbody>${
-    days.map(d => { const [dn, tot] = dayCount(d); return `<tr><td>${fmtShort(d)}${frzTag(d)}</td><td>${TYPE_SHORT[ntype(d)]}</td><td>${dn ? (zDone(d) ? "✓ " : "") + dn + "/" + tot : "–"}</td><td>${swimCell(state.days[d])}</td><td>${RB.filter(r=>state.days[d][r.id] || ["c_"+r.id,"c_"+r.id+"_L","c_"+r.id+"_R"].some(k=>Array.isArray(state.days[d][k]))).length||"–"}</td></tr>`; }).join("")
-  }</tbody></table>`;
 }
 
 const listEl = document.getElementById("list");
@@ -777,21 +722,6 @@ listEl.addEventListener("change", ev => {
 document.getElementById("prev").onclick = () => { cur = shift(cur,-1); render(); };
 document.getElementById("next").onclick = () => { cur = shift(cur,1); render(); };
 
-
-// Rest timer
-let timer = null;
-const restBtn = document.getElementById("rest");
-restBtn.onclick = () => {
-  if (timer){ clearInterval(timer); timer = null; restBtn.classList.remove("running"); restBtn.textContent = "Отдых 90 сек"; return; }
-  let s = 90; restBtn.classList.add("running"); restBtn.textContent = "Отдых: "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
-  timer = setInterval(() => {
-    s--;
-    if (s <= 0){ clearInterval(timer); timer = null; restBtn.classList.remove("running"); restBtn.textContent = "Поехали! · Отдых 90 сек";
-      try { navigator.vibrate && navigator.vibrate([200,100,200]); } catch(e){}
-      setTimeout(() => { if (!timer) restBtn.textContent = "Отдых 90 сек"; }, 2500);
-    } else restBtn.textContent = "Отдых: "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
-  }, 1000);
-};
 
 // ===== Настройки Supabase (можно вписать сюда, тогда не придётся вводить на каждом устройстве) =====
 const SUPABASE_URL = "https://qfhsrxrbvtnqqsluotup.supabase.co";
